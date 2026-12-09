@@ -9,7 +9,8 @@ uid=$(id -u)
 gid=$(id -g)
 mkdir -p "$root"/{bin,usr/bin,usr/lib,dev,tmp,home/test}
 for sysfile in /bin/bash /usr/bin/dirname /usr/lib/dyld; do
-    cp -p "$sysfile" "$root$sysfile"
+    cat "$sysfile" > "$root$sysfile"
+    chmod 755 "$root$sysfile"
 done
 for dev in null random urandom zero; do
     read -r major minor <<< "$(python3 -c 'import os,sys; d=os.stat("/dev/"+sys.argv[1]).st_rdev; print(os.major(d),os.minor(d))' "$dev")"
@@ -32,7 +33,7 @@ if ! in_root /bin/bash -c 'exit 0'; then
     for source in "$cache" "$cache".[0-9]*; do
         [[ -f "$source" ]] || continue
         target="$root/System/Library/dyld/${source##*/}"
-        cp "$source" "$target"
+        cat "$source" > "$target"
         ln "$target" "$root/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/${source##*/}"
     done
 fi
