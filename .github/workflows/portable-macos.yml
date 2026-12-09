@@ -32,3 +32,6 @@ jobs:
       - name: Run the extracted service inside a clean macOS filesystem
         shell: bash
         run: bash portable/qa/clean-macos.sh "$RUNNER_TEMP"/out/*.zip
+      - name: Open the shipped launcher with macOS Launch Services
+        shell: bash
+        run: bash portable/qa/open-command.sh "$RUNNER_TEMP"/out/*.zip
