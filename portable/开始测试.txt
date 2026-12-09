@@ -1,0 +1,15 @@
+PTDS 归一化工作台 1.0.3 · Apple Silicon Mac 便携测试包
+
+完整解压 ZIP，双击「启动测试台.command」。服务会在本机 127.0.0.1 选择空闲端口并打开浏览器。终端也会显示网址。测试结束后在启动窗口按 Control-C 退出。
+支持 Apple Silicon，随包 Node.js 要求 macOS 13.5 或更新版本。Python、Node.js 和 Rust CLI 已随包提供。首次运行无需安装 Homebrew 或下载组件。此研究包未办理 Apple 公证；若设备的安全策略阻止运行，请联系设备管理员。
+
+测试 sJIA-MAS
+在「OCR 报告复核」导入 examples/sjia-yes.json、sjia-no.json 或 sjia-unknown.json。同名 PDF 为对应的合成原文。每行选择对应的标本、方法（如有）和 SYNTHETIC/1 目录。SCD25 另选校准及测量属性。确认本行后运行预览。
+AST 和 LDH 需选择位于该行范围内的标本与方法原文。9 个临床标志默认未知，选择是／否后须选取原文并确认。修改判读或原文需重新确认。查看三套 H5 规则，点开来源行或原文块可核对页码、文字和坐标。
+三份报告的 R1 / R2 / R3 预期结果分别是：
+sjia-yes：满足 / 满足 / 满足
+sjia-no：不适用 / 满足 / 不适用
+sjia-unknown：待定 / 满足 / 待定
+
+测试记录保存在 ~/Library/Application Support/PTDS-Workbench-Test-sJIA-1.0.2/，沿用 1.0.2 的数据目录。仅使用合成材料。研究候选 adoptable=false，专业审核 PENDING。
+TermX 可选映射执行另需 Java 17+。完整 R2 目录和 Mirobody 对照环境需由有权主体另行提供。术语、前端、Python 与 Node.js 的许可在 licenses 目录，新增运行时版本、来源和摘要在 RUNTIMES.json。

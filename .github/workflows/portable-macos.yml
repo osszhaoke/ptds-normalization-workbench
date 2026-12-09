@@ -1,0 +1,34 @@
+name: Portable macOS acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qa/portable-mac-1.0.3']
+    paths: ['portable/**', '.github/workflows/portable-macos.yml']
+permissions:
+  contents: read
+jobs:
+  clean-root:
+    # Standard GitHub-hosted Apple Silicon runner for a public repository.
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out the exact public commit
+        shell: bash
+        run: |
+          set -eu
+          git init -q
+          git fetch -q --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout --detach -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Package with the pinned interpreter
+        shell: bash
+        run: |
+          set -eu
+          test "$(uname -m)" = arm64
+          python3 -c 'import sys; from pathlib import Path; sys.path.insert(0,"portable"); import build; build.check_inputs(Path(sys.argv[1]))' "$RUNNER_TEMP/inputs"
+          mkdir -p "$RUNNER_TEMP/pack-tool"
+          tar -xf "$RUNNER_TEMP/inputs/python.tgz" -C "$RUNNER_TEMP/pack-tool"
+          "$RUNNER_TEMP/pack-tool/python/bin/python3.13" -EB portable/build.py --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/out"
+      - name: Run the extracted service inside a clean macOS filesystem
+        shell: bash
+        run: bash portable/qa/clean-macos.sh "$RUNNER_TEMP"/out/*.zip
