@@ -41,12 +41,24 @@ fi
 test -z "$(find "$root" \( -iname 'python*' -o -iname 'libpython*' -o -name node \) -print)"
 in_root /bin/bash -c '! command -v python && ! command -v python3 && ! command -v node && [[ ! -e /opt/homebrew && ! -e /usr/local/bin ]]'
 echo 'PASS: fresh macOS root, zero preinstalled Python/Node files'
-destination='/home/test/下载 测试'
+# Apple signature validation runs outside the chroot. Give that daemon a path
+# to the identical inode; the guest receives no path to host developer tools.
+outer=$(mktemp -d "$RUNNER_TEMP/ptds-amfi.XXXXXX")
+destination="$outer/下载 测试"
 mkdir -p "$root$destination"
 ditto -x -k "$zip" "$root$destination"
+ln -s "$root$destination" "$destination"
 app="$destination/PTDS-Workbench-Mac-arm64-sJIA-1.0.3"
+/usr/bin/codesign --verify --strict --verbose=2 "$root$app/runtime/node/bin/node"
+# Supply stock OS metadata used by the system frameworks.
+mkdir -p "$root/System/Library/CoreServices" "$root/System/Library/Keychains"
+cp /System/Library/CoreServices/SystemVersion.plist "$root/System/Library/CoreServices/"
+cp /System/Library/Keychains/SystemRootCertificates.keychain "$root/System/Library/Keychains/"
 in_root "$app/runtime/python/bin/python3.13" -I -c 'import sys, sqlite3, ssl; print(sys.executable,sys.version,sqlite3.sqlite_version,ssl.OPENSSL_VERSION)'
-in_root "$app/runtime/node/bin/node" -p 'process.execPath+" "+process.version'
+if ! in_root "$app/runtime/node/bin/node" -p 'process.execPath+" "+process.version'; then
+    /usr/bin/log show --last 1m --info --style compact --predicate '((process == "amfid" OR process == "kernel" OR process == "syspolicyd" OR process == "taskgated-helper") AND (eventMessage CONTAINS[c] "node" OR eventMessage CONTAINS[c] "signature" OR eventMessage CONTAINS[c] "validat"))' | tail -45 || true
+    exit 1
+fi
 in_root /bin/bash -c 'cd "$1"; exec ./bin/ptds normalize < examples/reviewed-ferritin.json' _ "$app" > "$logs/cli.json"
 in_root "$app/启动测试台.command" --port 0 > "$logs/service.log" 2>&1 &
 launcher=$!
